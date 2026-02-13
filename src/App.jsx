@@ -26,7 +26,7 @@ const epistles = [
   },
   {
     title: 'For You Only',
-    body: 'I don’t need a special day to tell you how much you mean to me, but I’m still glad we have one. Effiong Peace, you make my world brighter. Here’s to us — and to many more Valentine’s Days together. I love you.',
+    body: 'I don’t need a special day to tell you how much you mean to me, but I’m still glad we have one. Effiong Peace, you make my world brighter. Here’s to us — and to many more Valentine’s Days together.',
   },
 ]
 
@@ -328,6 +328,30 @@ function MainContent({ isMusicPlaying, musicMuted, onPlayMusic, onToggleMusic, i
             </p>
           </article>
         ))}
+      </section>
+
+      {/* A little message for you */}
+      <section className="max-w-2xl mx-auto px-4 pb-16">
+        <h2 className="font-script text-3xl text-rose-800 text-center mb-6">
+          A little message for you
+        </h2>
+        <article className="bg-white/80 backdrop-blur rounded-2xl p-6 md:p-8 shadow-lg border border-rose-100">
+          <p className="font-script text-2xl text-rose-700 mb-4">My Love,</p>
+          <p className="font-script text-xl text-rose-600 mb-6">Happy Valentine’s Day ❤️</p>
+          <div className="font-serif text-rose-800 leading-relaxed text-lg space-y-4">
+            <p>
+              I just want to take this day to tell you how much I love you. We’ve been through so many things together, moments that could have caused us to break up, moments that tested us, but we’re still here. Still strong. Still choosing each other.
+            </p>
+            <p>That means everything to me.</p>
+            <p>
+              Today isn’t just about celebrating love. For me, it’s about reassurance and intentionality. It’s about reminding you that I choose you on purpose. I love you on purpose. I’m here because I want to be, and because what we have is real and worth fighting for.
+            </p>
+            <p>
+              No matter what we face, I’m proud of us for staying strong and growing together. Thank you for loving me, for sticking by me, and for being you.
+            </p>
+            <p className="font-script text-xl text-rose-700 pt-2">I love you babe ❤️</p>
+          </div>
+        </article>
       </section>
 
       <footer className="text-center py-8 text-rose-600 font-serif text-sm">
