@@ -1,1 +1,6 @@
 node_modules
+
+# Media now served from CloudFront (optional to keep locally)
+public/videos/
+public/images
+.DS_Store

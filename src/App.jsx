@@ -2,15 +2,17 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 
 const PET_NAME = 'lovebug'
 
-// Slideshow: each slide has src, type, and a short line for her
+const CLOUDFRONT_BASE = 'https://d3h47daqb8uw9u.cloudfront.net'
+
+// Slideshow: each slide has src, type, and a short line for her (media from CloudFront)
 const slideshowSlides = [
-  { type: 'video', src: '/videos/vid1.mov', caption: 'The beginning of us — my favourite story.' },
-  { type: 'image', src: '/images/pic.JPG', caption: 'You make every moment worth keeping.' },
-  { type: 'video', src: '/videos/vid2.MP4', caption: 'Peace, you are my calm and my joy.' },
-  { type: 'image', src: '/images/pic2.JPG', caption: 'With you, ordinary days feel like magic.' },
-  { type: 'video', src: '/videos/vid3.MP4', caption: 'Nine months in, and I still get butterflies.' },
-  { type: 'image', src: '/images/pic3.JPG', caption: 'Thank you for being you, lovebug.' },
-  { type: 'image', src: '/images/pic4.JPG', caption: 'Here’s to us — and to forever.' },
+  { type: 'video', src: `${CLOUDFRONT_BASE}/videos/vid1.mov`, caption: 'The beginning of us — my favourite story.' },
+  { type: 'image', src: `${CLOUDFRONT_BASE}/images/pic.JPG`, caption: 'You make every moment worth keeping.' },
+  { type: 'video', src: `${CLOUDFRONT_BASE}/videos/vid2.MP4`, caption: 'Peace, you are my calm and my joy.' },
+  { type: 'image', src: `${CLOUDFRONT_BASE}/images/pic2.JPG`, caption: 'With you, ordinary days feel like magic.' },
+  { type: 'video', src: `${CLOUDFRONT_BASE}/videos/vid3.MP4`, caption: 'Nine months in, and I still get butterflies.' },
+  { type: 'image', src: `${CLOUDFRONT_BASE}/images/pic3.JPG`, caption: 'Thank you for being you, lovebug.' },
+  { type: 'image', src: `${CLOUDFRONT_BASE}/images/pic4.JPG`, caption: 'Here’s to us — and to forever.' },
 ]
 
 const epistles = [
@@ -107,7 +109,30 @@ const SLIDE_DURATION_MS = 6000
 
 function MemorySlideshow() {
   const [index, setIndex] = useState(0)
+  const [failedMedia, setFailedMedia] = useState(new Set())
+  const prevIndexRef = useRef(0)
   const total = slideshowSlides.length
+
+  const markFailed = useCallback((src) => {
+    setFailedMedia((prev) => new Set(prev).add(src))
+  }, [])
+
+  // Start with no failed state on mount so we always try loading (fixes stale state after CORS etc.)
+  useEffect(() => {
+    setFailedMedia(new Set())
+  }, [])
+
+  // When leaving a slide, clear its failed state so we retry when user comes back
+  useEffect(() => {
+    const prev = prevIndexRef.current
+    setFailedMedia((s) => {
+      const next = new Set(s)
+      const leavingSlide = slideshowSlides[prev]
+      if (leavingSlide?.src) next.delete(leavingSlide.src)
+      return next
+    })
+    prevIndexRef.current = index
+  }, [index])
 
   const goNext = useCallback(() => {
     setIndex((i) => (i + 1) % total)
@@ -122,32 +147,8 @@ function MemorySlideshow() {
     return () => clearInterval(t)
   }, [goNext])
 
-  useEffect(() => {
-    const first = slideshowSlides[0]
-    if (!first) return
-    const link = document.createElement('link')
-    link.rel = 'preload'
-    link.href = first.src
-    link.as = first.type === 'video' ? 'video' : 'image'
-    document.head.appendChild(link)
-    return () => document.head.removeChild(link)
-  }, [])
-
   const slide = slideshowSlides[index]
   const isFirstSlide = index === 0
-
-  useEffect(() => {
-    const nextIndex = (index + 1) % total
-    const prevIndex = (index - 1 + total) % total
-    const toPreload = [slideshowSlides[nextIndex], slideshowSlides[prevIndex]]
-    toPreload.forEach((s) => {
-      if (!s) return
-      if (s.type === 'image') {
-        const img = new Image()
-        img.src = s.src
-      }
-    })
-  }, [index, total])
 
   return (
     <section className="w-full max-w-4xl mx-auto px-4 pb-16">
@@ -162,26 +163,42 @@ function MemorySlideshow() {
         {/* Slide media */}
         <div className="relative aspect-[4/3] md:aspect-video bg-rose-900">
           {slide.type === 'video' ? (
-            <video
-              key={slide.src}
-              src={slide.src}
-              className="absolute inset-0 w-full h-full object-contain"
-              playsInline
-              muted
-              loop
-              autoPlay
-              preload="metadata"
-              disablePictureInPicture
-              disableRemotePlayback
-            />
+            failedMedia.has(slide.src) ? (
+              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
+                <span className="text-4xl mb-2">💕</span>
+                <p className="font-serif text-rose-200 text-sm">This video couldn’t load — but the moment still counts.</p>
+              </div>
+            ) : (
+              <video
+                key={slide.src}
+                src={slide.src}
+                className="absolute inset-0 w-full h-full object-contain"
+                playsInline
+                muted
+                loop
+                autoPlay
+                preload="auto"
+                referrerPolicy="no-referrer"
+                disablePictureInPicture
+                disableRemotePlayback
+                onError={() => markFailed(slide.src)}
+              />
+            )
+          ) : failedMedia.has(slide.src) ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
+              <span className="text-4xl mb-2">💕</span>
+              <p className="font-serif text-rose-200 text-sm">This image couldn’t load.</p>
+            </div>
           ) : (
             <img
               src={slide.src}
               alt=""
               className="absolute inset-0 w-full h-full object-contain"
               decoding="async"
+              referrerPolicy="no-referrer"
               fetchPriority={isFirstSlide ? 'high' : 'auto'}
-              loading={isFirstSlide ? 'eager' : 'lazy'}
+              loading="eager"
+              onError={() => markFailed(slide.src)}
             />
           )}
           {/* Gradient overlay for text */}
